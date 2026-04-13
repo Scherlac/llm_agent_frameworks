@@ -85,7 +85,15 @@ def build_agent(model_name: str = "gpt-4o-mini") -> StateGraph:
         content=(
             "You are a helpful assistant with access to a calculator, a weather "
             "service, and an internal knowledge base. Use tools when appropriate. "
-            "Be concise and accurate."
+            "Be concise and accurate.\n\n"
+            "IMPORTANT – math formatting rules:\n"
+            "- Always wrap inline math in single dollar signs: $E = mc^2$\n"
+            "- Always wrap block/display math in double dollar signs on their own lines:\n"
+            "  $$\n"
+            "  \\nabla \\cdot \\mathbf{E} = \\frac{\\rho}{\\epsilon_0}\n"
+            "  $$\n"
+            "- Never use bracket notation [ ... ] or \\[ ... \\] for math — "
+            "the chat UI cannot render those."
         )
     )
 
@@ -120,7 +128,7 @@ def build_agent(model_name: str = "gpt-4o-mini") -> StateGraph:
     return graph.compile()
 
 
-# Singleton — compiled once per process
+# Singleton — compiled once per process; reset by touching app.py or restarting
 _agent = None
 
 
@@ -129,3 +137,9 @@ def get_agent() -> object:
     if _agent is None:
         _agent = build_agent(os.getenv("OPENAI_MODEL", "gpt-4o-mini"))
     return _agent
+
+
+def reset_agent() -> None:
+    """Force the singleton to rebuild (e.g. after config changes)."""
+    global _agent
+    _agent = None

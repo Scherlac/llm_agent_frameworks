@@ -1,0 +1,21 @@
+[project]
+# Whether to enable telemetry (default: true). No personal data is collected.
+enable_telemetry = false
+
+[features]
+# Show the prompt playground in the UI
+prompt_playground = false
+
+# Enables speech-to-text input (requires a valid OpenAI key)
+speech_to_text = false
+
+# Process and display mathematical expressions via KaTeX
+latex = true
+
+[UI]
+name = "AgentFW Spike"
+description = "Chainlit + LangGraph spike demonstrating streaming, tool steps, and conversation memory."
+show_readme_as_default = false
+
+[meta]
+generated_by = "1.0.0"

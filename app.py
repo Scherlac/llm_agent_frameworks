@@ -15,7 +15,7 @@ import chainlit as cl
 from dotenv import load_dotenv
 from langchain_core.messages import AIMessageChunk, HumanMessage
 
-from agent import TOOL_MAP, get_agent
+from agent import TOOL_MAP, get_agent, reset_agent
 
 load_dotenv()
 
@@ -27,6 +27,7 @@ load_dotenv()
 @cl.on_chat_start
 async def on_start() -> None:
     """Initialize a fresh message history for this session."""
+    reset_agent()  # ensure latest system prompt is used after hot-reload
     cl.user_session.set("history", [])
 
     # Starter suggestions (shown as clickable buttons in the UI)
@@ -37,9 +38,9 @@ async def on_start() -> None:
             "Try one of these:"
         ),
         actions=[
-            cl.Action(name="starter", value="What is sqrt(1764) + 2**8?", label="🧮 Calculator"),
-            cl.Action(name="starter", value="What's the weather in Amsterdam?", label="🌤 Weather"),
-            cl.Action(name="starter", value="Tell me about Chainlit", label="📚 Knowledge base"),
+            cl.Action(name="starter", payload={"text": "What is sqrt(1764) + 2**8?"}, label="🧮 Calculator"),
+            cl.Action(name="starter", payload={"text": "What's the weather in Amsterdam?"}, label="🌤 Weather"),
+            cl.Action(name="starter", payload={"text": "Tell me about Chainlit"}, label="📚 Knowledge base"),
         ],
     ).send()
 
@@ -47,7 +48,7 @@ async def on_start() -> None:
 @cl.action_callback("starter")
 async def on_starter(action: cl.Action) -> None:
     """Handle starter button clicks — treat them as user messages."""
-    await on_message(cl.Message(content=action.value))
+    await on_message(cl.Message(content=action.payload["text"]))
 
 
 # ---------------------------------------------------------------------------
