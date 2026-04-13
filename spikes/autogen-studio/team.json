@@ -1,0 +1,146 @@
+{
+  "provider": "autogen_agentchat.teams.RoundRobinGroupChat",
+  "component_type": "team",
+  "version": 1,
+  "component_version": 1,
+  "description": "Spike team: a planner agent that breaks down tasks and an executor agent with tools, taking turns in round-robin.",
+  "label": "PlannerExecutorTeam",
+  "config": {
+    "participants": [
+      {
+        "provider": "autogen_agentchat.agents.AssistantAgent",
+        "component_type": "agent",
+        "version": 1,
+        "component_version": 1,
+        "description": "Plans and coordinates tasks.",
+        "label": "planner",
+        "config": {
+          "name": "planner",
+          "description": "Breaks down the user task into clear steps and delegates to the executor.",
+          "system_message": "You are a planning agent. When given a task:\n1. Break it into clear numbered steps.\n2. Identify which steps need tool use (math, weather, knowledge base).\n3. Hand off to the executor by describing each step clearly.\n4. When the executor has finished all steps, synthesise the final answer.\n5. End your final reply with the word TERMINATE.",
+          "model_client": {
+            "provider": "autogen_ext.models.openai.OpenAIChatCompletionClient",
+            "component_type": "model",
+            "version": 1,
+            "component_version": 1,
+            "description": "OpenAI chat model client.",
+            "label": "OpenAIChatCompletionClient",
+            "config": {
+              "model": "gpt-4o-mini"
+            }
+          },
+          "tools": [],
+          "handoffs": [],
+          "model_context": {
+            "provider": "autogen_core.model_context.UnboundedChatCompletionContext",
+            "component_type": "chat_completion_context",
+            "version": 1,
+            "component_version": 1,
+            "description": "Unbounded chat completion context.",
+            "label": "UnboundedChatCompletionContext",
+            "config": {}
+          },
+          "model_client_stream": false,
+          "reflect_on_tool_use": true,
+          "tool_call_summary_format": "{result}"
+        }
+      },
+      {
+        "provider": "autogen_agentchat.agents.AssistantAgent",
+        "component_type": "agent",
+        "version": 1,
+        "component_version": 1,
+        "description": "Executes tasks using available tools.",
+        "label": "executor",
+        "config": {
+          "name": "executor",
+          "description": "Executes the steps given by the planner using tools.",
+          "system_message": "You are an execution agent with access to tools. Execute each step the planner provides:\n- Use the calculator tool for any math.\n- Use the get_weather tool for weather queries.\n- Use the search_kb tool to look up facts.\nReport results clearly and concisely for each step.",
+          "model_client": {
+            "provider": "autogen_ext.models.openai.OpenAIChatCompletionClient",
+            "component_type": "model",
+            "version": 1,
+            "component_version": 1,
+            "description": "OpenAI chat model client.",
+            "label": "OpenAIChatCompletionClient",
+            "config": {
+              "model": "gpt-4o-mini"
+            }
+          },
+          "tools": [
+            {
+              "provider": "autogen_core.tools.FunctionTool",
+              "component_type": "tool",
+              "version": 1,
+              "component_version": 1,
+              "description": "Evaluates a safe mathematical expression.",
+              "label": "calculator",
+              "config": {
+                "source_code": "import math\ndef calculator(expression: str) -> str:\n    \"\"\"Evaluate a safe mathematical expression, e.g. 'sqrt(144)' or '2**10'.\"\"\"\n    allowed = {k: v for k, v in math.__dict__.items() if not k.startswith('_')}\n    try:\n        return str(eval(expression, {'__builtins__': {}}, allowed))\n    except Exception as e:\n        return f'Error: {e}'\n",
+                "name": "calculator",
+                "description": "Evaluate a safe mathematical expression.",
+                "global_imports": [],
+                "has_cancellation_support": false
+              }
+            },
+            {
+              "provider": "autogen_core.tools.FunctionTool",
+              "component_type": "tool",
+              "version": 1,
+              "component_version": 1,
+              "description": "Returns a mock weather report for a city.",
+              "label": "get_weather",
+              "config": {
+                "source_code": "def get_weather(city: str) -> str:\n    \"\"\"Return a mock weather report for a city (demo stub).\"\"\"\n    forecasts = {\n        'amsterdam': '12\u00b0C, overcast with light rain',\n        'london': '9\u00b0C, partly cloudy',\n        'new york': '18\u00b0C, sunny',\n        'tokyo': '22\u00b0C, clear skies',\n    }\n    return forecasts.get(city.lower().strip(), f\"No data for '{city}' (demo stub).\")\n",
+                "name": "get_weather",
+                "description": "Return a mock weather report for a city.",
+                "global_imports": [],
+                "has_cancellation_support": false
+              }
+            },
+            {
+              "provider": "autogen_core.tools.FunctionTool",
+              "component_type": "tool",
+              "version": 1,
+              "component_version": 1,
+              "description": "Searches a demo knowledge base.",
+              "label": "search_kb",
+              "config": {
+                "source_code": "def search_kb(query: str) -> str:\n    \"\"\"Search the internal knowledge base and return relevant snippets (demo stub).\"\"\"\n    kb = {\n        'autogen': 'AutoGen is an open-source framework by Microsoft for building multi-agent AI systems. AutoGen Studio is its no-code UI companion.',\n        'chainlit': 'Chainlit is an open-source Python framework (Apache 2.0) for building conversational AI apps with streaming and tool-step visualisation.',\n        'langgraph': 'LangGraph (MIT) models agents as state machines, supports multi-agent workflows, persistence, and streaming.',\n    }\n    for kw, snippet in kb.items():\n        if kw in query.lower():\n            return snippet\n    return 'No relevant articles found.'\n",
+                "name": "search_kb",
+                "description": "Search the internal knowledge base.",
+                "global_imports": [],
+                "has_cancellation_support": false
+              }
+            }
+          ],
+          "handoffs": [],
+          "model_context": {
+            "provider": "autogen_core.model_context.UnboundedChatCompletionContext",
+            "component_type": "chat_completion_context",
+            "version": 1,
+            "component_version": 1,
+            "description": "Unbounded chat completion context.",
+            "label": "UnboundedChatCompletionContext",
+            "config": {}
+          },
+          "model_client_stream": false,
+          "reflect_on_tool_use": true,
+          "tool_call_summary_format": "{result}"
+        }
+      }
+    ],
+    "termination_condition": {
+      "provider": "autogen_agentchat.conditions.TextMentionTermination",
+      "component_type": "termination",
+      "version": 1,
+      "component_version": 1,
+      "description": "Terminate when the planner says TERMINATE.",
+      "label": "TextMentionTermination",
+      "config": {
+        "text": "TERMINATE"
+      }
+    },
+    "max_turns": 10
+  }
+}
